@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% set title = "Dashboard" %}
+{% macro status_badge(p) -%}
+  {% if p.stock_status == 'out' %}<span class="badge-status status-out">● Habis</span>{% elif p.stock_status == 'low' %}<span class="badge-status status-low">● Menipis</span>{% else %}<span class="badge-status status-normal">● Aman</span>{% endif %}
+{%- endmacro %}
+{% block content %}
+<div class="dashboard-intro">
+  <div><div class="eyebrow">Overview inventory</div><h2>Selamat datang kembali.</h2><p>Pantau kesehatan inventory Anda dan ambil tindakan dengan cepat.</p></div>
+  <div class="dashboard-date">Update otomatis · Hari ini</div>
+</div>
+
+<div class="kpi-grid dashboard-kpis">
+  <div class="card kpi-card kpi-products"><div class="kpi-top"><span class="kpi-icon-tile">▦</span><span class="kpi-trend">Aktif</span></div><div class="kpi-label">Produk aktif</div><div class="kpi-value">{{ total_products }}</div><div class="product-sub">SKU terdaftar di katalog</div></div>
+  <div class="card kpi-card kpi-units"><div class="kpi-top"><span class="kpi-icon-tile">◫</span><span class="kpi-trend">Tersedia</span></div><div class="kpi-label">Total unit stok</div><div class="kpi-value">{{ "{:,}".format(total_units).replace(",", ".") }}</div><div class="product-sub">Unit tersedia saat ini</div></div>
+  <div class="card kpi-card kpi-value-card"><div class="kpi-top"><span class="kpi-icon-tile">Rp</span><span class="kpi-trend">Valuasi</span></div><div class="kpi-label">Nilai inventory</div><div class="kpi-value">{{ inventory_value|rupiah }}</div><div class="product-sub">Estimasi nilai seluruh stok</div></div>
+  <div class="card kpi-card kpi-alert"><div class="kpi-top"><span class="kpi-icon-tile">!</span><span class="kpi-trend">Perhatian</span></div><div class="kpi-label">Stok perlu perhatian</div><div class="kpi-value">{{ low_stock_count }}</div><div class="product-sub">Menipis atau sudah habis</div></div>
+</div>
+
+<div class="dashboard-grid dashboard-main-grid">
+  <section class="card section-card health-card"><div class="section-title"><div><span class="section-kicker">Stock health</span><h2>Monitor inventory</h2></div><span class="health-caption">{{ total_products }} produk</span></div><div class="health-visual"><div class="health-ring"><strong>{{ ((total_products - low_stock_count) / total_products * 100)|round|int if total_products else 0 }}%</strong><span>aman</span></div><div class="health-legend"><div><span class="legend-dot normal"></span><div><strong>{{ total_products - low_stock_count }}</strong><small>Stok aman</small></div></div><div><span class="legend-dot warning"></span><div><strong>{{ low_stock_count }}</strong><small>Perlu perhatian</small></div></div><div><span class="legend-dot neutral"></span><div><strong>{{ total_units }}</strong><small>Total unit</small></div></div></div></div><div class="health-bar"><span style="width:{{ ((total_products - low_stock_count) / total_products * 100) if total_products else 0 }}%"></span></div></section>
+  <section class="card section-card quick-card"><div class="section-title"><div><span class="section-kicker">Quick actions</span><h2>Mulai dari sini</h2></div></div><a class="quick-action" href="{{ url_for('product_create') }}"><span class="quick-icon emerald-bg">＋</span><span><strong>Tambah produk</strong><small>Daftarkan SKU baru</small></span><b>→</b></a><a class="quick-action" href="{{ url_for('products_list') }}"><span class="quick-icon blue-bg">▦</span><span><strong>Buka katalog</strong><small>Kelola semua produk</small></span><b>→</b></a><a class="quick-action" href="{{ url_for('export_xlsx') }}"><span class="quick-icon amber-bg">↗</span><span><strong>Export laporan</strong><small>Download data XLSX</small></span><b>→</b></a></section>
+</div>
+
+<div class="dashboard-grid dashboard-tables-grid">
+  <section class="card section-card"><div class="section-title"><div><span class="section-kicker">Attention needed</span><h2>Stok perlu perhatian</h2></div><a href="{{ url_for('products_list', status='low') }}">Lihat semua →</a></div>{% if low_products %}<div class="table-responsive"><table class="table align-middle dashboard-table"><thead><tr><th>Produk</th><th>Status</th><th class="text-end">Stok</th></tr></thead><tbody>{% for p in low_products %}<tr><td><a class="product-name" href="{{ url_for('product_detail', product_id=p.id) }}">{{ p.name }}</a><div class="product-sub">{{ p.category or 'Tanpa kategori' }}</div></td><td>{{ status_badge(p) }}</td><td class="text-end fw-bold">{{ p.stock }} <span class="product-sub">/ {{ p.min_stock }}</span></td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><div class="empty-icon">✓</div><div class="fw-bold">Semua stok aman</div><div class="small">Belum ada produk yang perlu diisi ulang.</div></div>{% endif %}</section>
+  <section class="card section-card"><div class="section-title"><div><span class="section-kicker">Latest updates</span><h2>Aktivitas terbaru</h2></div><a href="{{ url_for('products_list') }}">Katalog →</a></div>{% if recent_products %}<div class="activity-list">{% for p in recent_products %}<div class="activity-item"><span class="activity-avatar">{{ p.name[:1]|upper }}</span><div class="activity-copy"><a class="product-name" href="{{ url_for('product_detail', product_id=p.id) }}">{{ p.name }}</a><small>{{ p.category or 'Tanpa kategori' }} · {{ p.updated_at|timeago }}</small></div>{{ status_badge(p) }}</div>{% endfor %}</div>{% else %}<div class="empty-state"><div class="empty-icon">＋</div><div class="fw-bold">Belum ada produk</div><div class="small mb-3">Mulai dengan menambahkan produk pertama.</div><a class="btn btn-accent btn-sm" href="{{ url_for('product_create') }}">Tambah produk</a></div>{% endif %}</section>
+</div>
+{% endblock %}

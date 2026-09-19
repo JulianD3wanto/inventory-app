@@ -1,185 +1,55 @@
 <!doctype html>
 <html lang="id">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>{{ title or "Inventory" }}</title>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title or "Inventory" }} · Management Inventory System</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='app.css') }}" rel="stylesheet" />
+  <script>
+    (() => { try { const theme = localStorage.getItem("inventory-theme"); if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme; } catch (_) {} })();
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('dashboard') }}"><span class="brand-mark">MIS</span><span>Management Inventory System</span></a>
+      <div class="nav-section">Workspace</div>
+      <a class="side-link {% if request.endpoint == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><span class="side-icon">⌂</span>Dashboard</a>
+      <a class="side-link {% if request.endpoint in ['products_list', 'product_detail', 'product_edit'] %}active{% endif %}" href="{{ url_for('products_list') }}"><span class="side-icon">▦</span>Produk</a>
+      <div class="nav-section mt-4">Quick action</div>
+      <a class="side-link" href="{{ url_for('product_create') }}"><span class="side-icon">＋</span>Tambah produk</a>
+      <div class="sidebar-footer">Kelola inventori dengan lebih teratur dan mudah dipantau.</div>
+    </aside>
 
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-
-    <style>
-      :root{
-        --brand1:#0f172a;
-        --brand2:#111827;
-        --accent:#22c55e;
-      }
-
-      body{
-        background: radial-gradient(1200px 600px at 10% 0%, rgba(34,197,94,.10), transparent 55%),
-                    radial-gradient(900px 500px at 90% 10%, rgba(59,130,246,.10), transparent 55%),
-                    #f6f7fb;
-      }
-
-      .app-shell{
-        max-width: 1100px;
-      }
-
-      .topbar{
-        background: linear-gradient(135deg, var(--brand1), var(--brand2));
-        border-bottom: 1px solid rgba(255,255,255,.08);
-      }
-
-      .brand-badge{
-        display:inline-flex;
-        align-items:center;
-        justify-content:center;
-        width:36px;
-        height:36px;
-        border-radius: 12px;
-        background: rgba(34,197,94,.15);
-        border: 1px solid rgba(34,197,94,.25);
-        color: #a7f3d0;
-        font-weight: 700;
-      }
-
-      .navbar .nav-link,
-      .navbar-brand{
-        color: rgba(255,255,255,.92) !important;
-      }
-
-      .navbar-brand{
-        letter-spacing: .2px;
-      }
-
-      .search-input{
-        min-width: 260px;
-        border-radius: 999px;
-        border: 1px solid rgba(255,255,255,.18);
-        background: rgba(255,255,255,.10);
-        color: #fff;
-      }
-      .search-input::placeholder{
-        color: rgba(255,255,255,.65);
-      }
-      .search-input:focus{
-        box-shadow: 0 0 0 .2rem rgba(34,197,94,.20);
-        border-color: rgba(34,197,94,.45);
-        background: rgba(255,255,255,.12);
-        color: #fff;
-      }
-
-      .btn-pill{
-        border-radius: 999px;
-      }
-      .btn-accent{
-        background: var(--accent);
-        border-color: var(--accent);
-        color: #052e16;
-        font-weight: 600;
-      }
-      .btn-accent:hover{
-        filter: brightness(.95);
-        color: #052e16;
-      }
-
-      .page-header{
-        padding: 18px 18px;
-        border-radius: 18px;
-        background: rgba(255,255,255,.72);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(15,23,42,.08);
-        box-shadow: 0 10px 25px rgba(15, 23, 42, .06);
-      }
-
-      .content-card{
-        border-radius: 18px;
-        border: 1px solid rgba(15,23,42,.08);
-        box-shadow: 0 10px 25px rgba(15, 23, 42, .06);
-      }
-
-      .alert{
-        border-radius: 14px;
-        border: 1px solid rgba(15,23,42,.08);
-        box-shadow: 0 8px 18px rgba(15, 23, 42, .06);
-      }
-
-      .footer-note{
-        color: rgba(15,23,42,.60);
-        font-size: .9rem;
-      }
-    </style>
-  </head>
-
-  <body>
-    <nav class="navbar navbar-expand-lg navbar-dark topbar py-3">
-      <div class="container app-shell">
-        <a class="navbar-brand d-flex align-items-center gap-2" href="{{ url_for('products_list') }}">
-          <span class="brand-badge">JI</span>
-          <span class="fw-semibold">Julian Inventory</span>
-        </a>
-
-        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMain">
-          <span class="navbar-toggler-icon"></span>
-        </button>
-
-        <div class="collapse navbar-collapse" id="navMain">
-          <div class="ms-auto d-flex flex-column flex-lg-row gap-2 align-items-stretch align-items-lg-center">
-            <!-- Search (opsional). Kalau belum ada endpoint, hapus form ini. -->
-            <form class="d-flex" role="search" method="get" action="{{ url_for('products_list') }}">
-              <input
-                class="form-control form-control-sm search-input px-3"
-                type="search"
-                name="q"
-                value="{{ request.args.get('q','') }}"
-                placeholder="Cari produk..."
-                aria-label="Search"
-              />
-            </form>
-
-            <a class="btn btn-accent btn-sm btn-pill px-3" href="{{ url_for('product_create') }}">
-              + Produk Baru
-            </a>
-          </div>
+    <div class="main-area">
+      <header class="topbar">
+        <button class="mobile-toggle" data-sidebar-toggle aria-label="Buka navigasi">☰</button>
+        <form class="d-flex ms-auto me-3" role="search" method="get" action="{{ url_for('products_list') }}">
+          <input class="top-search" type="search" name="q" value="{{ request.args.get('q', '') }}" placeholder="Cari produk..." aria-label="Cari produk" />
+        </form>
+        <div class="topbar-actions">
+          {% if current_user %}<button class="assistant-launch" type="button" data-assistant-open aria-label="Buka MIS Assistant">✦ <span>Assistant</span></button>{% endif %}
+          {% if current_user %}<button class="profile-trigger" type="button" data-profile-toggle aria-label="Buka menu profile"><span class="user-avatar">{{ current_user.name[:1]|upper }}</span></button><div class="profile-menu" data-profile-menu hidden><div class="profile-menu-name">{{ current_user.name }}</div><div class="profile-menu-email">{{ current_user.email }}</div><a href="{{ url_for('profile') }}">Profile</a><form method="post" action="{{ url_for('logout') }}"><button type="submit">Logout</button></form></div>{% else %}<a class="theme-toggle" href="{{ url_for('login') }}">Login</a><a class="btn btn-accent btn-sm" href="{{ url_for('signup') }}">Daftar</a>{% endif %}
+          <button class="theme-toggle" type="button" data-theme-toggle aria-pressed="false" aria-label="Aktifkan dark mode"><span data-theme-icon>☾</span><span class="theme-toggle-label" data-theme-label>Dark mode</span></button>
+          <a class="btn btn-accent btn-sm" href="{{ url_for('product_create') }}">＋ Produk baru</a>
         </div>
-      </div>
-    </nav>
+      </header>
 
-    <main class="container app-shell py-4">
-      <div class="page-header mb-3 d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-2">
-        <div>
-          <div class="fw-semibold" style="font-size:1.05rem;">{{ title or "Inventory" }}</div>
-          <div class="footer-note">Kelola produk, stok, dan update data dengan cepat.</div>
+      <main class="content-wrap">
+        <div class="page-heading">
+          <div><div class="eyebrow">Inventory management</div><h1>{{ title or "Dashboard" }}</h1><p>Kelola produk, stok, dan aktivitas inventory Anda.</p></div>
         </div>
-        <!-- Slot kanan header kalau mau tambah tombol lain nanti -->
-      </div>
-
-      {% with messages = get_flashed_messages(with_categories=true) %}
-        {% if messages %}
-          {% for category, message in messages %}
-            <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
-              <div class="d-flex align-items-start gap-2">
-                <div class="flex-grow-1">{{ message }}</div>
-              </div>
-              <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            </div>
-          {% endfor %}
-        {% endif %}
-      {% endwith %}
-
-      <div class="card content-card">
-        <div class="card-body p-3 p-md-4">
-          {% block content %}{% endblock %}
-        </div>
-      </div>
-
-      <div class="mt-3 footer-note">
-        Tips: gunakan kolom pencarian untuk mempercepat menemukan produk.
-      </div>
-    </main>
-
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  </body>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}{% for category, message in messages %}<div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">{{ message }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>{% endfor %}{% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+      </main>
+      {% if current_user %}<section class="assistant-panel" data-assistant-panel hidden aria-label="MIS Assistant"><div class="assistant-head"><div><strong>MIS Assistant</strong><small>Tanya inventory Anda</small></div><button type="button" data-assistant-close aria-label="Tutup assistant">×</button></div><div class="assistant-messages" data-assistant-messages><div class="assistant-message assistant-message-bot">Halo {{ current_user.name }}. Saya bisa membantu mengecek stok, produk, total unit, dan riwayat inventory.</div></div><div class="assistant-prompts"><button type="button" data-assistant-prompt="Berapa total unit stok saya?">Total stok</button><button type="button" data-assistant-prompt="Produk apa yang stoknya menipis?">Stok menipis</button></div><form class="assistant-form" data-assistant-form><input name="message" data-assistant-input placeholder="Tanyakan inventory..." autocomplete="off"><button type="submit" aria-label="Kirim pertanyaan">↑</button></form></section>{% endif %}
+    </div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
 </html>

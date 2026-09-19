@@ -1,193 +1,27 @@
 {% extends "base.html" %}
-{% if mode == "create" %}
-  {% set title = "Tambah Produk" %}
-{% else %}
-  {% set title = "Edit Produk" %}
-{% endif %}
-
+{% if mode == "create" %}{% set title = "Tambah Produk" %}{% else %}{% set title = "Edit Produk" %}{% endif %}
 {% block content %}
-
-<style>
-  .form-shell{
-    max-width: 860px;
-    margin: 0 auto;
-  }
-  .form-card{
-    border: 1px solid rgba(15,23,42,.08);
-    border-radius: 18px;
-    box-shadow: 0 10px 25px rgba(15, 23, 42, .06);
-    overflow: hidden;
-  }
-  .form-hero{
-    background: linear-gradient(135deg, rgba(34,197,94,.12), rgba(59,130,246,.10));
-    border-bottom: 1px solid rgba(15,23,42,.06);
-  }
-  .hero-icon{
-    width: 44px;
-    height: 44px;
-    border-radius: 14px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    background: rgba(15,23,42,.85);
-    color: #fff;
-    font-weight: 800;
-    letter-spacing: .5px;
-  }
-  .label-strong{
-    font-weight: 600;
-    color: rgba(15,23,42,.90);
-  }
-  .soft-help{
-    color: rgba(15,23,42,.60);
-    font-size: .9rem;
-  }
-  .btn-pill{ border-radius: 999px; }
-  .input-soft{
-    border-radius: 14px;
-    border: 1px solid rgba(15,23,42,.12);
-  }
-  .input-soft:focus{
-    box-shadow: 0 0 0 .2rem rgba(34,197,94,.15);
-    border-color: rgba(34,197,94,.35);
-  }
-  .badge-soft{
-    border: 1px solid rgba(15,23,42,.10);
-    background: rgba(255,255,255,.70);
-    color: rgba(15,23,42,.75);
-    font-weight: 600;
-  }
-</style>
-
 <div class="form-shell">
-  <div class="card form-card">
-    <!-- Header -->
-    <div class="p-3 p-md-4 form-hero">
-      <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
-        <div class="d-flex align-items-center gap-3">
-          <div class="hero-icon">
-            {% if mode == "create" %}+{% else %}✎{% endif %}
-          </div>
-          <div>
-            <div class="h5 mb-0">{{ title }}</div>
-            <div class="soft-help">
-              {% if mode == "create" %}
-                Tambahkan produk baru ke inventory.
-              {% else %}
-                Perbarui detail produk dengan cepat dan aman.
-              {% endif %}
-            </div>
-          </div>
-        </div>
-
-        {% if mode == "edit" %}
-          <div class="d-flex gap-2 flex-wrap">
-            <span class="badge rounded-pill badge-soft px-3 py-2">
-              Dibuat: {{ product.created_at.strftime("%Y-%m-%d %H:%M") }}
-            </span>
-            <span class="badge rounded-pill badge-soft px-3 py-2">
-              Diperbarui: {{ product.updated_at.strftime("%Y-%m-%d %H:%M") }}
-            </span>
-          </div>
-        {% endif %}
+  <div class="card content-card form-card">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-3 mb-4">
+      <div><h2 class="h5 fw-bold mb-1">{{ "Tambah produk baru" if mode == "create" else "Edit produk" }}</h2><div class="text-muted small">Lengkapi detail produk di bawah ini.</div></div>
+      {% if mode == "edit" %}<div class="text-muted small">Dibuat {{ product.created_at|timeago }} · Diperbarui {{ product.updated_at|timeago }}</div>{% endif %}
+    </div>
+    <form method="post" class="needs-validation" data-loading novalidate>
+      <div class="row g-3">
+        <div class="col-12"><label class="form-label">Nama produk</label><input class="form-control" name="name" required placeholder="contoh: Kaos Oversize Premium" value="{{ product.name if product else '' }}" /><div class="invalid-feedback">Nama produk wajib diisi.</div></div>
+        <div class="col-12"><label class="form-label">Deskripsi</label><textarea class="form-control" name="description" rows="3" placeholder="Deskripsi singkat, bahan, atau catatan produk.">{{ product.description if product and product.description else '' }}</textarea><div class="form-help">Opsional.</div></div>
+        <div class="col-12 col-md-6"><label class="form-label">Kategori</label><input class="form-control" name="category" list="categoryList" placeholder="contoh: Pakaian" value="{{ product.category if product and product.category else '' }}" /><datalist id="categoryList">{% for c in categories %}<option value="{{ c }}"></option>{% endfor %}</datalist><div class="form-help">Opsional. Ketik untuk memilih kategori yang sudah ada.</div></div>
+        <div class="col-12 col-md-6"><label class="form-label">Min stok (peringatan)</label><input class="form-control" name="min_stock" inputmode="numeric" placeholder="{{ 5 }}" value="{{ product.min_stock if product and product.min_stock is defined and product.min_stock is not none else '' }}" /><div class="form-help">Kosongkan untuk default 5. Stok ≤ nilai ini dianggap menipis.</div></div>
+        <div class="col-12 col-md-6"><label class="form-label">Harga</label><div class="input-group"><span class="input-group-text">Rp</span><input class="form-control" name="price" required inputmode="decimal" placeholder="150000" value="{{ product.price if product else '' }}" /><div class="invalid-feedback">Harga wajib diisi (angka, tidak negatif).</div></div></div>
+        <div class="col-12 col-md-6"><label class="form-label">Stok</label><input class="form-control" name="stock" required inputmode="numeric" placeholder="10" value="{{ product.stock if product else '' }}" /><div class="invalid-feedback">Stok wajib diisi (≥ 0).</div><div class="form-help">Isi 0 jika stok habis.</div></div>
       </div>
-    </div>
-
-    <!-- Body -->
-    <div class="card-body p-3 p-md-4">
-      <form method="post" class="needs-validation" novalidate>
-        <div class="row g-3">
-          <!-- Nama -->
-          <div class="col-12">
-            <label class="form-label label-strong">Nama Produk</label>
-            <input
-              class="form-control input-soft"
-              name="name"
-              required
-              placeholder="contoh: Kaos Oversize Premium"
-              value="{{ product.name if product else '' }}"
-            />
-            <div class="invalid-feedback">Nama produk wajib diisi.</div>
-          </div>
-
-          <!-- Deskripsi -->
-          <div class="col-12">
-            <label class="form-label label-strong">Deskripsi Produk</label>
-            <textarea
-              class="form-control input-soft"
-              name="description"
-              rows="4"
-              placeholder="Tulis deskripsi singkat, bahan, ukuran, atau catatan penting."
-            >{{ product.description if product and product.description else '' }}</textarea>
-            <div class="soft-help mt-1">Opsional. Buat singkat dan jelas.</div>
-          </div>
-
-          <!-- Harga -->
-          <div class="col-md-6">
-            <label class="form-label label-strong">Harga</label>
-            <div class="input-group">
-              <span class="input-group-text" style="border-radius:14px 0 0 14px;">Rp</span>
-              <input
-                class="form-control input-soft"
-                style="border-radius:0 14px 14px 0;"
-                name="price"
-                required
-                inputmode="decimal"
-                placeholder="150000 atau 150000.50"
-                value="{{ product.price if product else '' }}"
-              />
-              <div class="invalid-feedback">Harga wajib diisi (angka, tidak boleh negatif).</div>
-            </div>
-            <div class="soft-help mt-1">Gunakan angka. Tanpa tanda titik ribuan.</div>
-          </div>
-
-          <!-- Stok -->
-          <div class="col-md-6">
-            <label class="form-label label-strong">Stok</label>
-            <input
-              class="form-control input-soft"
-              name="stock"
-              required
-              inputmode="numeric"
-              placeholder="contoh: 10"
-              value="{{ product.stock if product else '' }}"
-            />
-            <div class="invalid-feedback">Stok wajib diisi (>= 0).</div>
-            <div class="soft-help mt-1">Isi 0 jika stok habis.</div>
-          </div>
-        </div>
-
-        <hr class="my-4" />
-
-        <!-- Actions -->
-        <div class="d-flex flex-column flex-sm-row gap-2 justify-content-end">
-          <a class="btn btn-outline-secondary btn-pill px-4" href="{{ url_for('products_list') }}">
-            Kembali
-          </a>
-          <button class="btn btn-success btn-pill px-4" type="submit">
-            {% if mode == "create" %}Simpan Produk{% else %}Update Produk{% endif %}
-          </button>
-        </div>
-      </form>
-    </div>
+      <hr class="my-4" />
+      <div class="d-flex flex-column flex-sm-row gap-2 justify-content-end"><a class="btn btn-light border px-4" href="{{ url_for('products_list') }}">Batal</a><button class="btn btn-accent px-4" type="submit">{{ "Simpan produk" if mode == "create" else "Update produk" }}</button></div>
+    </form>
   </div>
 </div>
-
 <script>
-  // Bootstrap validation
-  (() => {
-    "use strict";
-    const forms = document.querySelectorAll(".needs-validation");
-    Array.from(forms).forEach((form) => {
-      form.addEventListener("submit", (event) => {
-        if (!form.checkValidity()) {
-          event.preventDefault();
-          event.stopPropagation();
-        }
-        form.classList.add("was-validated");
-      }, false);
-    });
-  })();
+  (() => { "use strict"; document.querySelectorAll(".needs-validation").forEach((form) => { form.addEventListener("submit", (e) => { if (!form.checkValidity()) { e.preventDefault(); e.stopPropagation(); } form.classList.add("was-validated"); }, false); }); })();
 </script>
-
 {% endblock %}

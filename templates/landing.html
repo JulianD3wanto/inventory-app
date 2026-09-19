@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{{ title }} · Management Inventory System</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg?v=2" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="{{ url_for('static', filename='app.css') }}" rel="stylesheet" />
+</head>
+<body class="landing-page">
+  <nav class="landing-nav">
+    <a class="landing-brand" href="{{ url_for('landing_page') }}"><span class="brand-mark">MIS</span><span>Management Inventory System</span></a>
+    <div class="landing-nav-links"><a href="#fitur">Fitur</a><a href="#cara-kerja">Cara kerja</a>{% if current_user %}<a class="btn btn-accent btn-sm px-3" href="{{ url_for('dashboard') }}">Dashboard</a>{% else %}<a class="btn btn-light border btn-sm px-3" href="{{ url_for('login') }}">Login</a><a class="btn btn-accent btn-sm px-3" href="{{ url_for('signup') }}">Daftar gratis</a>{% endif %}</div>
+  </nav>
+
+  <main>
+    <section class="landing-hero">
+      <div class="landing-hero-copy">
+        <div class="eyebrow">Simple inventory control</div>
+        <h1>Kelola stok dengan lebih <span>tenang dan terarah.</span></h1>
+        <p>Management Inventory System membantu Anda melihat kondisi stok, mencatat perubahan, dan mengambil keputusan lebih cepat dari satu tempat.</p>
+        <div class="landing-actions"><a class="btn btn-accent btn-lg" href="{{ url_for('dashboard') }}">Buka dashboard <span>→</span></a><a class="btn btn-light border btn-lg" href="{{ url_for('products_list') }}">Lihat katalog</a></div>
+        <div class="landing-proof"><span class="proof-dot"></span><span>Data inventory Anda, lebih rapi dan mudah dipantau.</span></div>
+      </div>
+      <div class="landing-visual" aria-label="Preview dashboard inventory">
+        <div class="visual-glow"></div>
+        <div class="mock-window">
+          <div class="mock-top"><span class="mock-dots"><i></i><i></i><i></i></span><span class="mock-address">julian-inventory / dashboard</span></div>
+          <div class="mock-body"><div class="mock-sidebar"><b>JI</b><span class="active"></span><span></span><span></span><span></span></div><div class="mock-content"><div class="mock-label">OVERVIEW</div><div class="mock-heading">Selamat datang kembali</div><div class="mock-sub">Ringkasan inventory hari ini</div><div class="mock-kpis"><div><small>Produk aktif</small><strong>{{ landing_metrics.products }}</strong></div><div><small>Total unit</small><strong>{{ landing_metrics.units }}</strong></div></div><div class="mock-panel"><div><b>Stok perlu perhatian</b><span class="mock-status">2 item</span></div><div class="mock-row"><span></span><span></span><em></em></div><div class="mock-row"><span></span><span></span><em></em></div><div class="mock-row"><span></span><span></span><em></em></div></div></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-metrics"><div><strong>{{ landing_metrics.products }}</strong><span>Produk aktif</span></div><div><strong>{{ landing_metrics.units }}</strong><span>Unit terpantau</span></div><div><strong>{{ landing_metrics.value|rupiah }}</strong><span>Nilai inventory</span></div><div><strong>24/7</strong><span>Akses kapan saja</span></div></section>
+
+    <section class="landing-section" id="fitur"><div class="landing-section-heading"><div><div class="eyebrow">Semua yang Anda perlukan</div><h2>Lebih dari sekadar tabel produk.</h2></div><p>Fokus pada pekerjaan penting, sementara inventory tetap tertata.</p></div><div class="feature-grid"><article class="feature-card"><div class="feature-icon emerald">◫</div><h3>Pantau stok real-time</h3><p>Lihat produk yang aman, menipis, atau habis melalui dashboard yang ringkas dan mudah dipahami.</p><a href="{{ url_for('dashboard') }}">Lihat dashboard →</a></article><article class="feature-card"><div class="feature-icon amber">↕</div><h3>Riwayat yang transparan</h3><p>Setiap penambahan dan pengurangan stok tercatat dengan catatan agar perubahan mudah ditelusuri.</p><a href="{{ url_for('products_list') }}">Kelola produk →</a></article><article class="feature-card"><div class="feature-icon navy">↗</div><h3>Laporan siap digunakan</h3><p>Gunakan export XLSX atau PDF untuk membagikan ringkasan inventory kapan pun dibutuhkan.</p><a href="{{ url_for('products_list') }}">Buka katalog →</a></article></div></section>
+
+    <section class="landing-section workflow" id="cara-kerja"><div class="landing-section-heading centered"><div><div class="eyebrow">Cara kerja</div><h2>Mulai dalam tiga langkah sederhana.</h2></div></div><div class="workflow-grid"><div class="workflow-step"><span>01</span><h3>Tambahkan produk</h3><p>Masukkan detail, harga, kategori, dan batas minimum stok.</p></div><div class="workflow-line"></div><div class="workflow-step"><span>02</span><h3>Pantau kondisi</h3><p>Dashboard memberi sinyal saat ada stok yang perlu perhatian.</p></div><div class="workflow-line"></div><div class="workflow-step"><span>03</span><h3>Ambil tindakan</h3><p>Sesuaikan stok, simpan catatan, dan export laporan dengan mudah.</p></div></div></section>
+
+    <section class="landing-cta"><div><div class="eyebrow">Siap mulai?</div><h2>Buat inventory bekerja lebih cerdas untuk Anda.</h2><p>Masuk ke dashboard dan lihat gambaran inventory Anda dalam sekejap.</p></div><a class="btn btn-light btn-lg" href="{{ url_for('dashboard') }}">Mulai sekarang →</a></section>
+  </main>
+  <footer class="landing-footer"><span>© {{ 2026 }} Management Inventory System</span><span>Inventory management, dibuat sederhana.</span></footer>
+</body>
+</html>

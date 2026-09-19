@@ -1,121 +1,13 @@
 {% extends "base.html" %}
-{% set title = "Julian Inventory" %}
-
-{% macro sort_link(label, col) -%}
-  {# toggle asc/desc if click same column #}
-  {% set next_dir = "asc" if (sort_by != col or sort_dir == "desc") else "desc" %}
-  <a class="text-decoration-none" href="{{ url_for('products_list', q=q, page=1, per_page=per_page, sort_by=col, sort_dir=next_dir) }}">
-    {{ label }}
-    {% if sort_by == col %}
-      <span class="small text-muted">({{ sort_dir }})</span>
-    {% endif %}
-  </a>
-{%- endmacro %}
-
+{% set title = "Produk" %}
+{% macro sort_link(label, col) -%}{% set next_dir = "asc" if (sort_by != col or sort_dir == "desc") else "desc" %}<a class="text-decoration-none" href="{{ url_for('products_list', q=q, page=1, per_page=per_page, sort_by=col, sort_dir=next_dir, category=category, status=status, view=view) }}">{{ label }} {% if sort_by == col %}<span class="small">{{ "↑" if sort_dir == "asc" else "↓" }}</span>{% endif %}</a>{%- endmacro %}
+{% macro status_badge(p) -%}{% if p.stock_status == 'out' %}<span class="badge-status status-out">● Habis</span>{% elif p.stock_status == 'low' %}<span class="badge-status status-low">● Menipis</span>{% else %}<span class="badge-status status-normal">● Aman</span>{% endif %}{%- endmacro %}
 {% block content %}
-<div class="card shadow-sm">
-  <div class="card-body">
-    <div class="d-flex flex-wrap gap-2 justify-content-between align-items-center">
-      <form class="d-flex gap-2" method="get" action="{{ url_for('products_list') }}">
-        <input type="hidden" name="sort_by" value="{{ sort_by }}">
-        <input type="hidden" name="sort_dir" value="{{ sort_dir }}">
-        <input class="form-control" name="q" value="{{ q }}" placeholder="Cari nama / deskripsi..." />
-        <select class="form-select" name="per_page" style="width: 140px;">
-          {% for n in [5,10,20,50,100] %}
-            <option value="{{ n }}" {% if per_page==n %}selected{% endif %}>{{ n }}/page</option>
-          {% endfor %}
-        </select>
-        <button class="btn btn-primary">Cari</button>
-        <a class="btn btn-outline-secondary" href="{{ url_for('products_list') }}">Reset</a>
-      </form>
-
-      <div class="d-flex gap-2">
-        <a class="btn btn-outline-success"
-           href="{{ url_for('export_xlsx', q=q, sort_by=sort_by, sort_dir=sort_dir) }}">
-          Export XLSX
-        </a>
-        <a class="btn btn-outline-danger"
-           href="{{ url_for('export_pdf', q=q, sort_by=sort_by, sort_dir=sort_dir) }}">
-          Export PDF
-        </a>
-      </div>
-    </div>
-
-    <hr/>
-
-    <div class="table-responsive">
-      <table class="table table-striped align-middle">
-        <thead>
-          <tr>
-            <th>{{ sort_link("ID", "id") }}</th>
-            <th>{{ sort_link("Nama Produk", "name") }}</th>
-            <th>{{ sort_link("Deskripsi", "description") }}</th>
-            <th class="text-end">{{ sort_link("Harga", "price") }}</th>
-            <th class="text-end">{{ sort_link("Stok", "stock") }}</th>
-            <th>{{ sort_link("Dibuat", "created_at") }}</th>
-            <th>{{ sort_link("Diperbarui", "updated_at") }}</th>
-            <th>Aksi</th>
-          </tr>
-        </thead>
-        <tbody>
-          {% for p in products %}
-          <tr>
-            <td>{{ p.id }}</td>
-            <td>{{ p.name }}</td>
-            <td class="text-muted">{{ (p.description or "")[:80] }}{% if p.description and p.description|length > 80 %}…{% endif %}</td>
-            <td class="text-end">{{ "%.2f"|format(p.price) }}</td>
-            <td class="text-end">{{ p.stock }}</td>
-            <td>{{ p.created_at.strftime("%Y-%m-%d %H:%M") }}</td>
-            <td>{{ p.updated_at.strftime("%Y-%m-%d %H:%M") }}</td>
-            <td class="d-flex gap-2">
-              <a class="btn btn-sm btn-warning" href="{{ url_for('product_edit', product_id=p.id) }}">Edit</a>
-
-              <form method="post" action="{{ url_for('product_delete', product_id=p.id) }}"
-                    onsubmit="return confirm('Yakin ingin menghapus produk ini?');">
-                <button class="btn btn-sm btn-danger" type="submit">Hapus</button>
-              </form>
-            </td>
-          </tr>
-          {% endfor %}
-          {% if products|length == 0 %}
-          <tr><td colspan="8" class="text-center text-muted py-4">Tidak ada data.</td></tr>
-          {% endif %}
-        </tbody>
-      </table>
-    </div>
-
-    {# Pagination #}
-    <nav class="d-flex justify-content-between align-items-center">
-      <div class="text-muted small">
-        Page {{ pagination.page }} dari {{ pagination.pages }} | Total {{ pagination.total }} data
-      </div>
-      <ul class="pagination mb-0">
-        {% set prev_page = pagination.page - 1 %}
-        {% set next_page = pagination.page + 1 %}
-
-        <li class="page-item {% if not pagination.has_prev %}disabled{% endif %}">
-          <a class="page-link" href="{{ url_for('products_list', q=q, per_page=per_page, sort_by=sort_by, sort_dir=sort_dir, page=prev_page) }}">Prev</a>
-        </li>
-
-        {# show a few page numbers #}
-        {% for pnum in range(1, pagination.pages + 1) %}
-          {% if pnum == 1 or pnum == pagination.pages or (pnum >= pagination.page - 2 and pnum <= pagination.page + 2) %}
-            <li class="page-item {% if pnum == pagination.page %}active{% endif %}">
-              <a class="page-link" href="{{ url_for('products_list', q=q, per_page=per_page, sort_by=sort_by, sort_dir=sort_dir, page=pnum) }}">{{ pnum }}</a>
-            </li>
-          {% elif pnum == 2 and pagination.page > 4 %}
-            <li class="page-item disabled"><span class="page-link">…</span></li>
-          {% elif pnum == pagination.pages - 1 and pagination.page < pagination.pages - 3 %}
-            <li class="page-item disabled"><span class="page-link">…</span></li>
-          {% endif %}
-        {% endfor %}
-
-        <li class="page-item {% if not pagination.has_next %}disabled{% endif %}">
-          <a class="page-link" href="{{ url_for('products_list', q=q, per_page=per_page, sort_by=sort_by, sort_dir=sort_dir, page=next_page) }}">Next</a>
-        </li>
-      </ul>
-    </nav>
-
+<div class="card content-card overflow-hidden">
+  <div class="toolbar"><form class="row g-2 align-items-center" method="get"><div class="col-12 col-lg-4"><input class="form-control" name="q" value="{{ q }}" placeholder="Cari nama atau deskripsi..." /></div><div class="col-6 col-lg-2"><select class="form-select" name="category"><option value="">Semua kategori</option>{% for c in categories %}<option value="{{ c }}" {% if category == c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div><div class="col-6 col-lg-2"><select class="form-select" name="status"><option value="">Semua status</option><option value="normal" {% if status == 'normal' %}selected{% endif %}>Stok aman</option><option value="low" {% if status == 'low' %}selected{% endif %}>Stok menipis</option><option value="out" {% if status == 'out' %}selected{% endif %}>Stok habis</option></select></div><input type="hidden" name="sort_by" value="{{ sort_by }}"><input type="hidden" name="sort_dir" value="{{ sort_dir }}"><input type="hidden" name="view" value="{{ view }}"><div class="col-12 col-lg-auto"><button class="btn btn-accent w-100">Terapkan filter</button></div><div class="col-12 col-lg-auto"><a class="btn btn-light border w-100" href="{{ url_for('products_list') }}">Reset</a></div></form>
+    <div class="d-flex align-items-center justify-content-between mt-3"><div class="d-flex gap-2"><a class="btn btn-sm {% if view == 'active' %}btn-soft{% else %}btn-light border{% endif %}" href="{{ url_for('products_list', q=q, category=category, status=status, view='active') }}">Aktif</a><a class="btn btn-sm {% if view == 'archived' %}btn-soft{% else %}btn-light border{% endif %}" href="{{ url_for('products_list', q=q, category=category, status=status, view='archived') }}">Arsip</a></div><div class="d-flex gap-2"><a class="btn btn-sm btn-outline-success" href="{{ url_for('export_xlsx', q=q, sort_by=sort_by, sort_dir=sort_dir, category=category, status=status, view=view) }}">XLSX</a><a class="btn btn-sm btn-outline-danger" href="{{ url_for('export_pdf', q=q, sort_by=sort_by, sort_dir=sort_dir, category=category, status=status, view=view) }}">PDF</a></div></div>
   </div>
+  {% if products %}<div class="table-responsive"><table class="table table-sticky align-middle"><thead><tr><th>{{ sort_link('Produk', 'name') }}</th><th>Kategori</th><th>{{ sort_link('Harga', 'price') }}</th><th>{{ sort_link('Stok', 'stock') }}</th><th>Status</th><th class="text-end">Aksi</th></tr></thead><tbody>{% for p in products %}<tr><td><a class="product-name" href="{{ url_for('product_detail', product_id=p.id) }}">{{ p.name }}</a><div class="product-sub">ID #{{ p.id }} · diperbarui {{ p.updated_at|timeago }}</div></td><td><span class="text-muted">{{ p.category or '—' }}</span></td><td>{{ p.price|rupiah }}</td><td class="fw-bold">{{ p.stock }} <span class="product-sub">/ {{ p.min_stock }}</span></td><td>{{ status_badge(p) }}</td><td class="text-end text-nowrap"><a class="btn btn-sm btn-light border" href="{{ url_for('product_detail', product_id=p.id) }}">Detail</a>{% if view == 'active' %}<a class="btn btn-sm btn-light border" href="{{ url_for('product_edit', product_id=p.id) }}">Edit</a><form class="d-inline" method="post" action="{{ url_for('product_archive', product_id=p.id) }}" onsubmit="return confirm('Arsipkan produk ini?');"><button class="btn btn-sm btn-outline-secondary">Arsip</button></form>{% else %}<form class="d-inline" method="post" action="{{ url_for('product_restore', product_id=p.id) }}"><button class="btn btn-sm btn-soft">Pulihkan</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>{% else %}<div class="empty-state"><div class="empty-icon">⌕</div><div class="fw-bold text-dark">Tidak ada produk ditemukan</div><div class="small mb-3">Coba ubah filter atau tambahkan produk baru.</div><a class="btn btn-accent btn-sm" href="{{ url_for('product_create') }}">Tambah produk</a></div>{% endif %}
+  {% if pagination.pages > 1 %}<div class="d-flex justify-content-between align-items-center p-3 border-top"><div class="text-muted small">{{ pagination.total }} produk · halaman {{ pagination.page }}/{{ pagination.pages }}</div><div class="d-flex gap-1"><a class="btn btn-sm btn-light border {% if not pagination.has_prev %}disabled{% endif %}" href="{{ url_for('products_list', q=q, per_page=per_page, sort_by=sort_by, sort_dir=sort_dir, category=category, status=status, view=view, page=pagination.page-1) }}">‹</a><a class="btn btn-sm btn-light border {% if not pagination.has_next %}disabled{% endif %}" href="{{ url_for('products_list', q=q, per_page=per_page, sort_by=sort_by, sort_dir=sort_dir, category=category, status=status, view=view, page=pagination.page+1) }}">›</a></div></div>{% endif %}
 </div>
 {% endblock %}
